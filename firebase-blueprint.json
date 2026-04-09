@@ -1,0 +1,65 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user details and registration status",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "volunteer", "donor", "user"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Registration": {
+      "title": "Volunteer/Donor Registration",
+      "description": "Stores registration details for volunteers or donors",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "type": { "type": "string", "enum": ["volunteer", "donor"] },
+        "amount": { "type": "number", "description": "Donation amount if type is donor" },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "qrData": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "type"]
+    },
+    "Member": {
+      "title": "Member Profile",
+      "description": "Stores dynamic member details and ID card info",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "designation": { "type": "string" },
+        "dob": { "type": "string", "format": "date" },
+        "bloodGroup": { "type": "string" },
+        "keyword": { "type": "string", "description": "Unique URL slug" },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "designation", "dob", "bloodGroup", "keyword", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/registrations/{regId}": {
+      "schema": "Registration",
+      "description": "Registration documents for volunteers and donors"
+    },
+    "/members/{memberId}": {
+      "schema": "Member",
+      "description": "Member profile documents"
+    }
+  }
+}

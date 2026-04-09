@@ -1,0 +1,116 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required)
+//   - displayName: string
+//   - email: string (required)
+//   - photoURL: string
+//   - role: string (admin, volunteer, donor, user)
+//   - createdAt: timestamp
+//
+// Collection: registrations
+// Document ID: {regId}
+// Fields:
+//   - userId: string (required)
+//   - name: string (required)
+//   - phone: string (required)
+//   - type: string (volunteer, donor)
+//   - amount: number
+//   - status: string (pending, approved)
+//   - qrData: string
+//   - createdAt: timestamp
+//
+// Collection: members
+// Document ID: {memberId}
+// Fields:
+//   - userId: string (required)
+//   - fullName: string (required)
+//   - photoURL: string
+//   - designation: string (required)
+//   - dob: string (required)
+//   - bloodGroup: string (required)
+//   - keyword: string (required)
+//   - status: string (pending, approved)
+//   - createdAt: timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "sajondey102@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['userId', 'name', 'phone', 'type']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.type in ['volunteer', 'donor'];
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['userId', 'fullName', 'designation', 'dob', 'bloodGroup', 'keyword', 'status']) &&
+             data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() > 0 && data.fullName.size() < 100 &&
+             data.designation is string && data.designation.size() > 0 &&
+             data.keyword is string && data.keyword.size() > 0 &&
+             data.status == 'pending';
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /registrations/{regId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAuthenticated() && isValidRegistration(request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /members/{memberId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidMember(request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
